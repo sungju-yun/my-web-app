@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 명화 스타일 100선 셀렉터</title>
+    <style>
+        :root {
+            --primary-color: #4F46E5; /* Indigo 600 */
+            --secondary-color: #E0E7FF; /* Indigo 100 */
+            --bg-color: #F3F4F6; /* Gray 100 */
+            --text-color: #1F2937; /* Gray 800 */
+            --border-color: #D1D5DB; /* Gray 300 */
+            --accent-color: #4338CA; /* Indigo 700 */
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            margin-top: 0;
+            font-size: 1.8rem;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #6B7280;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        /* 선택 결과 표시 영역 */
+        .selection-display {
+            background-color: var(--secondary-color);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            border: 2px solid var(--primary-color);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: sticky;
+            top: 10px;
+            z-index: 10;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .selection-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .selection-info {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        #selected-style-name {
+            color: var(--primary-color);
+        }
+
+        #prompt-preview {
+            font-size: 0.9rem;
+            color: #4B5563;
+            background: rgba(255,255,255,0.7);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid rgba(79, 70, 229, 0.2);
+        }
+
+        .copy-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .copy-btn:hover {
+            background-color: var(--accent-color);
+            transform: translateY(-1px);
+        }
+        
+        .copy-btn:active {
+            transform: translateY(0);
+        }
+
+        .copy-btn:disabled {
+            background-color: #9CA3AF;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 아코디언 스타일 */
+        .accordion {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            background-color: white;
+            transition: box-shadow 0.2s;
+        }
+
+        .accordion:hover {
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .accordion-header {
+            background-color: #fff;
+            padding: 18px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: background-color 0.2s;
+            color: var(--text-color);
+        }
+
+        .accordion-header:hover {
+            background-color: #F9FAFB;
+            color: var(--primary-color);
+        }
+
+        .accordion-header::after {
+            content: '▼';
+            font-size: 0.8rem;
+            transition: transform 0.3s;
+            color: #9CA3AF;
+        }
+
+        .accordion.active .accordion-header::after {
+            transform: rotate(180deg);
+            color: var(--primary-color);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background-color: #F8FAFC;
+            border-top: 1px solid transparent;
+        }
+
+        .accordion.active .accordion-content {
+            border-top-color: #E5E7EB;
+        }
+
+        /* 스타일 그리드 및 버튼 */
+        .style-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            padding: 20px;
+        }
+
+        .style-btn {
+            background-color: white;
+            border: 1px solid var(--border-color);
+            padding: 15px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.9rem;
+            text-align: center;
+            word-break: keep-all;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+            color: #4B5563;
+        }
+
+        .style-btn:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            background-color: #EEF2FF;
+            transform: translateY(-2px);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .style-btn.selected {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3);
+            font-weight: bold;
+        }
+
+        @media (max-width: 640px) {
+            .style-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .container {
+                padding: 15px;
+            }
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎨 AI 명화 스타일 100선</h1>
+    <p class="subtitle">원하는 스타일을 선택하고 프롬프트를 복사하세요.</p>
+
+    <!-- 선택된 정보 표시 영역 -->
+    <section class="selection-display">
+        <div class="selection-header">
+            <div class="selection-info">
+                선택: <span id="selected-style-name">없음</span>
+            </div>
+        </div>
+        <div id="prompt-preview" title="프롬프트 전체 보기">버튼을 클릭하여 스타일을 선택하세요.</div>
+        <button id="copy-btn" class="copy-btn" disabled>
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            프롬프트 복사하기
+        </button>
+    </section>
+
+    <!-- 카테고리 컨테이너 (JS로 동적 생성됨) -->
+    <div id="category-container"></div>
+</div>
+
+<script>
+    // 100가지 스타일 데이터 (카테고리별 분류)
+    const styleData = [
+        {
+            category: "1. 거장 & 고전 회화 (Classic Masters)",
+            styles: [
+                { name: "빈센트 반 고흐", prompt: "in the style of Vincent van Gogh, thick impasto oil painting, swirling patterns, vibrant colors" },
+                { name: "클로드 모네", prompt: "Impressionist painting style of Claude Monet, soft brushstrokes, light and atmosphere, visible brushwork" },
+                { name: "파블로 피카소 (입체파)", prompt: "Cubism style by Pablo Picasso, geometric shapes, fragmented forms, abstract perspective" },
+                { name: "살바도르 달리", prompt: "Surrealism style by Salvador Dalí, dreamlike, melting objects, bizarre landscape, highly detailed" },
+                { name: "레오나르도 다빈치", prompt: "Renaissance style by Leonardo da Vinci, sfumato technique, anatomical precision, sepia tones" },
+                { name: "렘브란트", prompt: "Baroque style by Rembrandt, chiaroscuro lighting, dramatic shadows, rich textures, deep colors" },
+                { name: "구스타프 클림트", prompt: "Art Nouveau style by Gustav Klimt, gold leaf patterns, decorative mosaic, ornamental" },
+                { name: "요하네스 베르메르", prompt: "Dutch Golden Age style by Johannes Vermeer, soft window light, photorealistic detail, calm interior" },
+                { name: "에드바르 뭉크", prompt: "Expressionism style by Edvard Munch, emotional distortion, wavy lines, psychological intensity" },
+                { name: "알폰스 무하", prompt: "Art Nouveau illustration by Alphonse Mucha, flowing lines, floral motifs, elegant women, pastel colors" },
+                { name: "가츠시카 호쿠사이", prompt: "Ukiyo-e woodblock print style by Hokusai, traditional Japanese art, bold outlines, flat colors, wave motif" },
+                { name: "프리다 칼로", prompt: "Naive art style by Frida Kahlo, vivid colors, self-portrait elements, Mexican folk art influence, symbolic" },
+                { name: "미켈란젤로", prompt: "High Renaissance fresco style by Michelangelo, muscular figures, divine themes, dramatic composition" },
+                { name: "피에르 오귀스트 르누아르", prompt: "Impressionism style by Renoir, soft focus, warm lighting, cheerful scenes, delicate brushwork" },
+                { name: "장 미셸 바스키아", prompt: "Neo-expressionism style by Basquiat, graffiti-like, raw, scribbled text, abstract figures, urban" }
+            ]
+        },
+        {
+            category: "2. 미술 재료 & 기법 (Mediums)",
+            styles: [
+                { name: "유화 (Oil Painting)", prompt: "Oil painting, rich textures, visible brushstrokes, canvas texture" },
+                { name: "수채화 (Watercolor)", prompt: "Watercolor painting, translucent layers, wet-on-wet technique, paper texture, soft bleeds" },
+                { name: "연필 스케치 (Pencil Sketch)", prompt: "Graphite pencil sketch on textured paper, shading, hatching, monochrome" },
+                { name: "목탄화 (Charcoal Drawing)", prompt: "Charcoal drawing, deep blacks, rough texture, smudges, expressive lines" },
+                { name: "수묵화/동양화", prompt: "Traditional ink wash painting, sumi-e style, bamboo brushstrokes, rice paper texture, black and white" },
+                { name: "파스텔화 (Pastel Art)", prompt: "Soft pastel drawing, chalky texture, blended colors, gentle feel" },
+                { name: "구아슈 (Gouache)", prompt: "Gouache painting, opaque colors, matte finish, flat layers" },
+                { name: "아크릴 푸어링", prompt: "Acrylic pouring art, fluid marble effect, abstract cells, flowing liquid colors" },
+                { name: "스테인드글라스", prompt: "Stained glass window design, vibrant glass pieces, lead came lines, light passing through" },
+                { name: "모자이크 (Mosaic)", prompt: "Mosaic art, made of small ceramic tiles, textured surface, ancient feel" },
+                { name: "프레스코 벽화", prompt: "Fresco wall painting, aged plaster texture, muted earthy colors, classical style" },
+                { name: "석판화 (Lithography)", prompt: "Lithograph print, grainy texture, rich black ink, vintage print feel" },
+                { name: "칠판 낙서 (Chalk Art)", prompt: "Chalk art on a blackboard, dusty lines, hand-drawn feel" },
+                { name: "볼펜화 (Ballpoint Pen)", prompt: "Ballpoint pen drawing, cross-hatching, blue or black ink, detailed line work" },
+                { name: "그래피티 (Graffiti)", prompt: "Street art graffiti wall, spray paint texture, tags, vibrant colors, urban style" }
+            ]
+        },
+        {
+            category: "3. 일러스트 & 애니메이션 (Illustration & Anime)",
+            styles: [
+                { name: "스튜디오 지브리", prompt: "Studio Ghibli anime style, hand-drawn feel, lush watercolor backgrounds, nostalgic, warm atmosphere" },
+                { name: "신카이 마코토", prompt: "Anime style by Makoto Shinkai, hyper-realistic skies, beautiful lighting, lens flares, highly detailed backgrounds" },
+                { name: "디즈니/픽사 3D", prompt: "Disney Pixar 3D animation style, cute characters, expressive, high quality render, charming" },
+                { name: "빈티지 디즈니 (1920s)", prompt: "1920s vintage rubber hose animation style, black and white, grainy film effect, old cartoon" },
+                { name: "사이버펑크 애니메", prompt: "Cyberpunk anime style (Ghost in the Shell), neon lights, futuristic tech, dark atmosphere, detailed mecha" },
+                { name: "심슨 가족 스타일", prompt: "The Simpsons cartoon style, yellow skin, bold outlines, flat colors, satirical look" },
+                { name: "한국 웹툰 스타일", prompt: "Korean modern webtoon style, digital illustration, clean lines, vibrant colors, dynamic layout" },
+                { name: "마블 코믹스", prompt: "Marvel comic book art style, bold ink outlines, dynamic action, halftone dot patterns, dramatic shading" },
+                { name: "라인 아트 (Line Art)", prompt: "Minimalist line art illustration, clean black lines on white background, no fill, elegant" },
+                { name: "벡터 아트 (Vector Art)", prompt: "Flat vector illustration, clean geometric shapes, Adobe Illustrator style, scalable, modern" },
+                { name: "플랫 디자인 (Flat Design)", prompt: "Flat design illustration, minimalist, simple shapes, bright color palette, no gradients or textures" },
+                { name: "땡땡의 모험 스타일 (Ligne Claire)", prompt: "Ligne Claire style (Tintin), clear strong outlines, flat colors, no shading, cartoon realism" },
+                { name: "동화책 삽화", prompt: "Children's book illustration, whimsical, cute characters, textured brushstrokes, cozy feel" },
+                { name: "식물 도감 스타일", prompt: "Botanical illustration plate, scientific accuracy, watercolor and ink, vintage paper background" },
+                { name: "타로 카드 아트", prompt: "Tarot card illustration style, ornate border, mystical symbols, rich colors, allegorical" }
+            ]
+        },
+        {
+            category: "4. 3D & 디지털 아트 (3D & Digital)",
+            styles: [
+                { name: "언리얼 엔진 5 (극실사)", prompt: "Unreal Engine 5 render, hyper-realistic game graphics, highly detailed textures, ray tracing, cinematic lighting" },
+                { name: "옥테인 렌더 (광택)", prompt: "Octane Render, glossy 3D materials, smooth surfaces, studio lighting, photorealistic 3D" },
+                { name: "로우 폴리 (Low Poly)", prompt: "Low poly 3D art, geometric faceted shapes, minimalist, retro game style" },
+                { name: "복셀 아트 (마인크래프트)", prompt: "Voxel art style, made of 3D cubes (Minecraft style), pixelated texture, blocky" },
+                { name: "아이소메트릭 (쿼터뷰)", prompt: "Isometric 3D view, diorama style, miniature world, clean rendering, cute" },
+                { name: "사이버펑크 2077", prompt: "Cyberpunk 2077 game style, futuristic city, neon signs, rain, high tech low life, gritty digital art" },
+                { name: "스팀펑크 (Steampunk)", prompt: "Steampunk style, brass gears, steam engines, Victorian retro-futurism, sepia tones" },
+                { name: "솔라펑크 (Solarpunk)", prompt: "Solarpunk style, green futuristic city, nature combined with technology, bright, optimistic" },
+                { name: "베이퍼웨이브 (Vaporwave)", prompt: "Vaporwave aesthetic, 80s retro-futurism, neon purple and pink, glitch art, nostalgic, lo-fi" },
+                { name: "신스웨이브 (Synthwave)", prompt: "Synthwave style, retro 80s neon landscape, wireframe grid, sunset, outrun aesthetic" },
+                { name: "글리치 아트 (Glitch Art)", prompt: "Glitch art, digital distortion, scan lines, color separation, data corruption effect" },
+                { name: "픽셀 아트 (8-bit)", prompt: "8-bit pixel art, retro video game sprite, low resolution, dot matrix texture" },
+                { name: "클레이 아트 (점토)", prompt: "Claymorphism, 3D claymation style, plasticine texture, fingerprints visible, cute and soft" },
+                { name: "페이퍼 컷아웃 (종이공예)", prompt: "Paper cutout art, layered paper craft, shadows between layers, textured paper" },
+                { name: "디오라마 (미니어처)", prompt: "Miniature diorama photography style, tilt-shift effect, shallow depth of field, detailed small world" }
+            ]
+        },
+        {
+            category: "5. 사진 & 영화 (Photography & Cinematic)",
+            styles: [
+                { name: "사실적 사진 (Photorealistic)", prompt: "Photorealistic photograph, 8k resolution, highly detailed, sharp focus, realistic textures" },
+                { name: "영화적 조명 (Cinematic)", prompt: "Cinematic film still, dramatic lighting, shallow depth of field, color graded, movie scene look" },
+                { name: "내셔널 지오그래픽 스타일", prompt: "National Geographic wildlife photography style, natural light, stunning detail, powerful composition" },
+                { name: "폴라로이드 감성", prompt: "Vintage Polaroid photograph, instant film border, faded colors, flash look, nostalgic texture" },
+                { name: "80년대 빈티지 사진", prompt: "1980s vintage film photo, grainy, warm colors, retro aesthetic, slightly faded" },
+                { name: "코닥 필름 (Portra 400)", prompt: "Shot on Kodak Portra 400 film, natural grain, warm skin tones, beautiful pastel colors" },
+                { name: "필름 누아르 (흑백영화)", prompt: "Film noir style, high contrast black and white, dramatic shadows, moody atmosphere, detective vibe" },
+                { name: "초근접 접사 (Macro)", prompt: "Macro photography, extreme close-up, shallow depth of field, incredible detail on small subject" },
+                { name: "광각/어안 렌즈", prompt: "Wide angle fisheye lens photograph, distorted perspective, expansive view, curved lines" },
+                { name: "드론 항공샷", prompt: "Drone aerial photography, high angle view looking down, expansive landscape or city view" },
+                { name: "이중 노출 (Double Exposure)", prompt: "Double exposure photography, two images overlaid, transparent layers, dreamy effect" },
+                { name: "보케 (배경 흐림)", prompt: "Photography with strong bokeh effect, blurry lights in background, sharp focus on subject" },
+                { name: "웨스 앤더슨 스타일", prompt: "Wes Anderson film style, symmetrical composition, pastel color palette, quirky, flat lay look" },
+                { name: "팀 버튼 스타일", prompt: "Tim Burton film style, gothic, dark fantasy, quirky characters, high contrast, spooky atmosphere" },
+                { name: "블레이드 러너 스타일", prompt: "Blade Runner film aesthetic, neo-noir, rainy futuristic city, neon reflections, dark atmosphere" }
+            ]
+        },
+        {
+            category: "6. 이색 재질 & 패턴 (Textures & Fun)",
+            styles: [
+                { name: "종이 접기 (Origami)", prompt: "Origami art style, made of folded paper, geometric creases, clean lines, paper texture" },
+                { name: "레고 블록 (Lego)", prompt: "Made of LEGO bricks, toy photography, plastic texture, blocky structure" },
+                { name: "뜨개질/코바늘", prompt: "Knitted yarn texture, crochet patterns, cozy feel, wool fiber details visible" },
+                { name: "자수 (Embroidery)", prompt: "Embroidery on fabric, stitched thread texture, needlework patterns" },
+                { name: "펠트 공예", prompt: "Needle felted wool art, fuzzy texture, soft shapes, handmade look" },
+                { name: "네온 사인", prompt: "Glowing neon sign, glass tubes, electric colors, dark background, light reflection" },
+                { name: "얼음 조각", prompt: "Ice carving sculpture, transparent, frozen texture, melting details, catching light" },
+                { name: "나무 조각 (Wood Carving)", prompt: "Wood carving sculpture, visible wood grain, chisel marks, rustic texture" },
+                { name: "대리석 조각상", prompt: "Classical marble sculpture, smooth stone texture, white marble, museum lighting" },
+                { name: "청동 동상", prompt: "Bronze statue, aged metal patina, heavy texture, oxidized green details" },
+                { name: "도자기/포슬린", prompt: "Ceramic porcelain art, glossy glaze, smooth surface, painted patterns, fragile look" },
+                { name: "풍선 아트", prompt: "Balloon animal art, twisted inflatable balloons, shiny latex texture, playful" },
+                { name: "고무찰흙 (Plasticine)", prompt: "Plasticine modeling clay art, handmade texture, vibrant colors, playful stop motion look" },
+                { name: "보석/크리스탈", prompt: "Made of crystals and gemstones, faceted surfaces, refracting light, sparkling, luxurious" },
+                { name: "연기 예술 (Smoke Art)", prompt: "Shapes made of swirling smoke, wispy, ethereal, translucent, dark background" }
+            ]
+        },
+        {
+            category: "7. 분위기 & 추상 (Mood & Abstract)",
+            styles: [
+                { name: "미니멀리즘", prompt: "Minimalist art style, simple shapes, clean lines, limited color palette, lots of negative space" },
+                { name: "맥시멀리즘 (꽉 찬 화면)", prompt: "Maximalism style, extremely detailed, cluttered, vibrant patterns, overwhelming visual elements" },
+                { name: "사이키델릭 (환각적)", prompt: "Psychedelic art, hallucinatory patterns, swirling bright colors, distorted visuals, 60s hippie vibe" },
+                { name: "고딕 (Gothic)", prompt: "Gothic art style, dark, moody, ornate architecture details, dramatic and somber" },
+                { name: "천상계/신비로움 (Ethereal)", prompt: "Ethereal art, dreamy, soft light, celestial, divine atmosphere, delicate colors" },
+                { name: "디스토피아 (황폐함)", prompt: "Dystopian landscape, post-apocalyptic ruins, gritty, desolate, muted colors" },
+                { name: "유토피아 (이상향)", prompt: "Utopian landscape, futuristic paradise, perfect nature, bright, clean, optimistic" },
+                { name: "레트로 SF 포스터", prompt: "Retro 1950s sci-fi pulp poster art, vintage feel, bold colors, rocket ships, alien worlds" },
+                { name: "추상 표현주의 (잭슨 폴록)", prompt: "Abstract expressionism style (Jackson Pollock), drip painting, chaotic splashes of paint, energetic" },
+                { name: "팝아트 (앤디 워홀)", prompt: "Pop Art style (Andy Warhol), screen print effect, repetitive imagery, bold block colors, high contrast" }
+            ]
+        }
+    ];
+
+    // DOM 요소 참조
+    const categoryContainer = document.getElementById('category-container');
+    const selectedStyleNameDisplay = document.getElementById('selected-style-name');
+    const promptPreviewDisplay = document.getElementById('prompt-preview');
+    const copyBtn = document.getElementById('copy-btn');
+
+    let selectedPrompt = "";
+
+    // 초기화: 카테고리 및 스타일 버튼 동적 생성
+    function init() {
+        styleData.forEach((categoryData, index) => {
+            // 아코디언 구조 생성
+            const accordion = document.createElement('div');
+            accordion.className = 'accordion';
+            // 첫 번째 카테고리는 기본으로 열어둠
+            if (index === 0) accordion.classList.add('active');
+
+            const header = document.createElement('div');
+            header.className = 'accordion-header';
+            header.textContent = categoryData.category;
+            
+            const content = document.createElement('div');
+            content.className = 'accordion-content';
+            
+            const grid = document.createElement('div');
+            grid.className = 'style-grid';
+
+            // 스타일 버튼 생성
+            categoryData.styles.forEach(style => {
+                const btn = document.createElement('button');
+                btn.className = 'style-btn';
+                btn.textContent = style.name;
+                btn.dataset.prompt = style.prompt;
+                
+                // 버튼 클릭 이벤트
+                btn.addEventListener('click', function() {
+                    selectStyle(this, style.name, style.prompt);
+                });
+
+                grid.appendChild(btn);
+            });
+
+            content.appendChild(grid);
+            accordion.appendChild(header);
+            accordion.appendChild(content);
+            categoryContainer.appendChild(accordion);
+
+            // 초기 높이 설정 (첫 번째 아코디언)
+            if (index === 0) {
+                 requestAnimationFrame(() => {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                });
+            }
+
+            // 아코디언 클릭 이벤트
+            header.addEventListener('click', () => {
+                accordion.classList.toggle('active');
+                if (accordion.classList.contains('active')) {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                } else {
+                    content.style.maxHeight = null;
+                }
+            });
+        });
+    }
+
+    // 스타일 선택 처리 함수
+    function selectStyle(clickedBtn, name, prompt) {
+        // 기존 선택 제거
+        const currentSelected = document.querySelector('.style-btn.selected');
+        if (currentSelected) {
+            currentSelected.classList.remove('selected');
+        }
+
+        // 새 선택 적용
+        clickedBtn.classList.add('selected');
+        
+        // 데이터 업데이트 및 UI 반영
+        selectedPrompt = prompt;
+        selectedStyleNameDisplay.textContent = name;
+        promptPreviewDisplay.textContent = prompt;
+        promptPreviewDisplay.title = prompt; // 툴팁으로 전체 내용 표시
+        copyBtn.disabled = false;
+        copyBtn.innerHTML = `
+            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+            프롬프트 복사하기
+        `;
+    }
+
+    // 안전한 복사 함수 (iframe 및 다양한 환경 호환) - 수정됨
+    async function copyToClipboard(text) {
+        try {
+            // 1. 최신 Clipboard API 시도
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return; // 성공 시 종료
+            }
+            throw new Error('Clipboard API unavailable'); // API 사용 불가 시 예외 발생
+        } catch (err) {
+            // 2. 권한 오류 또는 API 미지원 시 execCommand(Fallback) 시도
+            // console.warn('Clipboard API failed, using fallback:', err); // 디버깅용 로그
+
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            
+            // 화면 밖으로 보이지 않게 처리
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            textArea.style.top = "0";
+            document.body.appendChild(textArea);
+            
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                if (!successful) throw new Error('execCommand failed');
+            } catch (fallbackErr) {
+                document.body.removeChild(textArea);
+                throw fallbackErr; // 두 방법 모두 실패 시 에러 던짐
+            }
+        }
+    }
+
+    // 프롬프트 복사 이벤트
+    copyBtn.addEventListener('click', async () => {
+        if (!selectedPrompt) return;
+        
+        try {
+            await copyToClipboard(selectedPrompt);
+            copyBtn.innerHTML = `
+                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                복사 완료!
+            `;
+            copyBtn.style.backgroundColor = "#10B981"; // Green color
+            
+            setTimeout(() => {
+                copyBtn.innerHTML = `
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                    프롬프트 복사하기
+                `;
+                copyBtn.style.backgroundColor = ""; // Reset color
+            }, 2000);
+        } catch (err) {
+            console.error('복사 실패:', err);
+            copyBtn.textContent = "❌ 복사 실패";
+        }
+    });
+
+    // 앱 실행
+    init();
+
+</script>
+</body>
+</html>
